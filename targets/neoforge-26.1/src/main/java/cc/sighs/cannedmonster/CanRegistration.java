@@ -19,6 +19,14 @@ import java.util.List;
 public final class CanRegistration {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(CannedMonsterNeoForge261.MOD_ID);
     private static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, CannedMonsterNeoForge261.MOD_ID);
+    private static final DeferredRegister<net.minecraft.server.level.TicketType> TICKETS =
+            DeferredRegister.create(Registries.TICKET_TYPE, CannedMonsterNeoForge261.MOD_ID);
+
+    public static final DeferredHolder<net.minecraft.server.level.TicketType, net.minecraft.server.level.TicketType> VIRTUAL_ROOM =
+            TICKETS.register("virtual_room", () -> new net.minecraft.server.level.TicketType(0L,
+                    net.minecraft.server.level.TicketType.FLAG_PERSIST
+                            | net.minecraft.server.level.TicketType.FLAG_LOADING
+                            | net.minecraft.server.level.TicketType.FLAG_SIMULATION));
 
     public static final DeferredHolder<EntityType<?>, EntityType<ThrownCan>> THROWN_CAN = ENTITIES.register("thrown_can",
             () -> EntityType.Builder.<ThrownCan>of(ThrownCan::new, MobCategory.MISC).sized(0.25F, 0.25F)
@@ -45,6 +53,7 @@ public final class CanRegistration {
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         ENTITIES.register(bus);
+        TICKETS.register(bus);
         bus.addListener(CanRegistration::creative);
     }
 

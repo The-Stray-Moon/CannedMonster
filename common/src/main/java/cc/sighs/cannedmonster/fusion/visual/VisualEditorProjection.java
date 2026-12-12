@@ -109,6 +109,37 @@ public final class VisualEditorProjection {
     }
 
     /**
+     * Fits a rotation-invariant sphere around a body-space composition box. Unlike {@link #boxCamera},
+     * this camera keeps the same scale while yaw or pitch changes, avoiding auto-zoom during preview
+     * rotation. The box should be captured once when the editor opens and retained while editing.
+     */
+    public static Camera stableCamera(Frame content, Box box, float bodyWidth, float bodyHeight,
+                                      float yaw, float pitch, float zoom, float margin) {
+        if (content == null || box == null || !(box.maxY() > box.minY())) return null;
+        float width = Math.max(0.01F, bodyWidth);
+        float height = Math.max(0.01F, bodyHeight);
+        float centerX = box.centerX();
+        float centerY = box.centerY();
+        float centerZ = box.centerZ();
+        float radius = (float) Math.sqrt(
+                square((box.maxX() - box.minX()) * 0.5F) + square(box.height() * 0.5F) + square((box.maxZ() - box.minZ()) * 0.5F));
+        if (!(radius > 1.0E-3F) || !Float.isFinite(radius)) return null;
+        float scale = Math.min(content.width(), content.height()) * usableFraction(margin)
+                / (2.0F * radius) * zoomFactor(zoom);
+        float yawRad = (float) Math.toRadians(-yaw);
+        float planarCenter = centerX * (float) Math.cos(yawRad) - centerZ * (float) Math.sin(yawRad);
+        float planarZ = centerX * (float) Math.sin(yawRad) + centerZ * (float) Math.cos(yawRad);
+        float pitchRad = (float) Math.toRadians(pitch);
+        float tiltedCenter = centerY * (float) Math.cos(pitchRad) - planarZ * (float) Math.sin(pitchRad);
+        float cameraX = content.centerX() + scale * planarCenter;
+        float cameraY = content.centerY() + scale * (tiltedCenter - height * 0.5F);
+        if (!Float.isFinite(scale) || !(scale > 0.0F) || !Float.isFinite(cameraX) || !Float.isFinite(cameraY)) return null;
+        return new Camera(cameraX, cameraY, scale, width, height, yaw, pitch);
+    }
+
+    private static float square(float value) { return value * value; }
+
+    /**
      * Fits every corner of a body-space composition box into {@code content} at the current yaw and
      * pitch, so the projected model (including overhanging heads, beaks and feet) keeps the requested
      * margin. The returned camera is the same one the guides project with.

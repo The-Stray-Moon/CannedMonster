@@ -38,6 +38,10 @@ import java.util.List;
 public final class CannedMonsterForge {
     public static final String MOD_ID = "cannedmonster";
     private static final DynamicCommandExceptionType ERROR = new DynamicCommandExceptionType(message -> Component.literal(String.valueOf(message)));
+    private static final boolean SPACE_TEST_HOOKS = Boolean.getBoolean("cannedmonster.spaceTestHooks")
+            || "true".equalsIgnoreCase(System.getenv("CANNEDMONSTER_SPACE_TEST_HOOKS"));
+    private static final java.util.Map<String, Integer> CANCEL_JOINS = new java.util.HashMap<>();
+    private static boolean cancelJoinHook;
 
     public CannedMonsterForge() {
         IEventBus modBus = FMLJavaModLoadingContext.get().getModEventBus();
@@ -50,14 +54,38 @@ public final class CannedMonsterForge {
         bus.addListener((TickEvent.LevelTickEvent event) -> levelTick(event));
         bus.addListener((TickEvent.ServerTickEvent event) -> {
             if (event.phase == TickEvent.Phase.END) {
+                cc.sighs.cannedmonster.space.SpaceManager.tick(event.getServer());
                 cc.sighs.cannedmonster.fusion.visual.VisualEditorServer.tick(event.getServer());
             }
         });
         bus.addListener((PlayerEvent.Clone event) -> clone(event));
         bus.addListener((PlayerEvent.PlayerChangedDimensionEvent event) -> dimension(event));
+        bus.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                cc.sighs.cannedmonster.space.SpaceManager.joined(player);
+            }
+        });
         bus.addListener((PlayerEvent.PlayerLoggedOutEvent event) -> {
             if (event.getEntity() instanceof ServerPlayer player) {
+                cc.sighs.cannedmonster.space.SpaceManager.clientLeft(player);
                 cc.sighs.cannedmonster.fusion.visual.VisualEditorServer.left(player);
+            }
+        });
+        bus.addListener((net.minecraftforge.event.entity.living.LivingDeathEvent event) ->
+                cc.sighs.cannedmonster.space.SpaceManager.entityDied(event.getEntity()));
+        bus.addListener((PlayerEvent.PlayerRespawnEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player) {
+                cc.sighs.cannedmonster.space.SpaceManager.abandon(player);
+            }
+        });
+        bus.addListener((net.minecraftforge.event.server.ServerStartedEvent event) ->
+                cc.sighs.cannedmonster.space.SpaceManager.started(event.getServer()));
+        bus.addListener((net.minecraftforge.event.server.ServerStoppingEvent event) ->
+                cc.sighs.cannedmonster.space.SpaceManager.saved(event.getServer()));
+        bus.addListener((net.minecraftforge.event.level.LevelEvent.Save event) -> {
+            if (event.getLevel() instanceof ServerLevel level && level.getServer() != null
+                    && level == level.getServer().overworld()) {
+                cc.sighs.cannedmonster.space.SpaceManager.saved(level.getServer());
             }
         });
         bus.addListener((PlayerEvent.StartTracking event) -> tracking(event));
@@ -83,6 +111,9 @@ public final class CannedMonsterForge {
 
     private void dimension(PlayerEvent.PlayerChangedDimensionEvent event) {
         PlayerFusion.dimension(event.getEntity());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            cc.sighs.cannedmonster.space.SpaceManager.abandon(player);
+        }
     }
 
     private void tracking(PlayerEvent.StartTracking event) {
@@ -98,10 +129,22 @@ public final class CannedMonsterForge {
         }
         AppearanceSync.leave(event.getEntity());
         RidingSync.leave(event.getEntity());
+        if (event.getEntity() instanceof net.minecraft.world.entity.item.ItemEntity item) {
+            cc.sighs.cannedmonster.space.SpaceManager.anchorItemRemoved(item, event.getEntity().getRemovalReason());
+        }
+        Entity entity = event.getEntity();
+        if (!entity.level().isClientSide() && cc.sighs.cannedmonster.space.SpaceManager.isSpaceOwned(entity) && entity.isRemoved()) {
+            Entity.RemovalReason reason = entity.getRemovalReason();
+            if (reason == Entity.RemovalReason.KILLED || reason == Entity.RemovalReason.DISCARDED) {
+                cc.sighs.cannedmonster.space.SpaceManager.forget(entity);
+            }
+        }
         if (event.getLevel().isClientSide) cc.sighs.cannedmonster.fusion.visual.ClientRiding.leave(event.getEntity());
     }
 
     private void stop(ServerStoppedEvent event) {
+        cc.sighs.cannedmonster.space.SpaceManager.stop(event.getServer());
+        cc.sighs.cannedmonster.platform.SpacePlatform.reset();
         FusionRuntime.clear();
         AppearanceSync.stop();
         RidingSync.clear();
@@ -150,5 +193,35 @@ public final class CannedMonsterForge {
                                             source.sendSuccess(() -> Component.literal("Fusion: " + first + " -> " + body + " [" + host.getUUID() + "]"), true);
                                             return 1;
                                         })))));
+        event.getDispatcher().register(Commands.literal("cannedmonster").requires(source -> source.hasPermission(2))
+                .then(Commands.literal("space").then(Commands.literal("recover").executes(context -> {
+                    if (!cc.sighs.cannedmonster.space.SpaceManager.recover(context.getSource().getPlayerOrException())) {
+                        throw ERROR.create("No recoverable virtual-space anchor");
+                    }
+                    return 1;
+                }))));
+        if (SPACE_TEST_HOOKS) {
+            event.getDispatcher().register(Commands.literal("cannedmonster").requires(source -> source.hasPermission(2))
+                    .then(Commands.literal("space").then(Commands.literal("canceljoin")
+                            .then(Commands.argument("type", ResourceLocationArgument.id())
+                                    .then(Commands.argument("count", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1))
+                                            .executes(context -> {
+                                                String type = ResourceLocationArgument.getId(context, "type").toString();
+                                                int count = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(context, "count");
+                                                CANCEL_JOINS.merge(type, count, Integer::sum);
+                                                if (!cancelJoinHook) {
+                                                    cancelJoinHook = true;
+                                                    MinecraftForge.EVENT_BUS.addListener((net.minecraftforge.event.entity.EntityJoinLevelEvent join) -> {
+                                                        if (!(join.getLevel() instanceof ServerLevel)) return;
+                                                        String id = BuiltInRegistries.ENTITY_TYPE.getKey(join.getEntity().getType()).toString();
+                                                        Integer left = CANCEL_JOINS.get(id);
+                                                        if (left == null || left <= 0) return;
+                                                        CANCEL_JOINS.put(id, left - 1);
+                                                        join.setCanceled(true);
+                                                    });
+                                                }
+                                                return 1;
+                                            }))))));
+        }
     }
 }

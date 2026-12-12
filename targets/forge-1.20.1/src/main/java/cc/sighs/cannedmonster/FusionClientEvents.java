@@ -48,8 +48,14 @@ public final class FusionClientEvents {
     }
 
     @SubscribeEvent
+    public static void logout(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        cc.sighs.cannedmonster.space.SpaceClientView.reset();
+    }
+
+    @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        cc.sighs.cannedmonster.space.SpaceClientView.tick();
         ClientAppearance.tick();
         ClientRiding.tick();
     }

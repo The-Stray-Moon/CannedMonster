@@ -30,6 +30,15 @@ public final class MonsterCanItem extends BaseCanItem {
                     && cc.sighs.cannedmonster.fusion.visual.VisualEditorServer.openHeld(server, hand)
                     ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
+        if (spatial()) {
+            if (level.isClientSide()) {
+                player.setItemInHand(hand, ItemStack.EMPTY);
+                return InteractionResult.SUCCESS;
+            }
+            if (!(player instanceof net.minecraft.server.level.ServerPlayer server)) return InteractionResult.FAIL;
+            return cc.sighs.cannedmonster.space.SpaceManager.enter(server, stack, hand)
+                    ? InteractionResult.SUCCESS : InteractionResult.FAIL;
+        }
         return beginUse(level, player, hand) ? InteractionResult.CONSUME : InteractionResult.PASS;
     }
 

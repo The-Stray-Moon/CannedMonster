@@ -19,6 +19,9 @@ import org.joml.Vector3f;
  * vertices, so members whose model overhangs its bounding box are only fitted by their boxes here.
  */
 public final class CanPreview {
+    private static final java.util.Map<LivingEntity, VisualEditorProjection.Box> EDITOR_FRAMES = new java.util.WeakHashMap<>();
+    private static final float EDITOR_FIT = 0.78F;
+
     private CanPreview() {}
 
     public static LivingEntity host(ItemStack stack) {
@@ -31,8 +34,20 @@ public final class CanPreview {
                                                       float zoom, float margin) {
         if (entity == null || content == null) return null;
         VisualLayout applied = layout == null ? VisualViews.layout(entity) : layout;
-        return VisualEditorProjection.boxCamera(content, VisualGeometry.compositionBounds(entity, applied),
-                entity.getBbWidth(), entity.getBbHeight(), yaw, pitch, zoom, margin);
+        VisualEditorProjection.Box box = EDITOR_FRAMES.computeIfAbsent(entity, ignored -> padded(
+                VisualGeometry.compositionBounds(entity, applied)));
+        VisualEditorProjection.Camera camera = VisualEditorProjection.stableCamera(content, box,
+                entity.getBbWidth(), entity.getBbHeight(), yaw, pitch, zoom * EDITOR_FIT, margin);
+        return camera != null ? camera : VisualEditorProjection.bodyCamera(content, entity.getBbWidth(),
+                entity.getBbHeight(), yaw, pitch, zoom * EDITOR_FIT, margin);
+    }
+
+    private static VisualEditorProjection.Box padded(VisualEditorProjection.Box box) {
+        float x = Math.max(0.05F, box.width() * 0.12F);
+        float y = Math.max(0.05F, box.height() * 0.12F);
+        float z = Math.max(0.05F, (box.maxZ() - box.minZ()) * 0.12F);
+        return VisualEditorProjection.Box.of(box.minX() - x, box.minY() - y, box.minZ() - z,
+                box.maxX() + x, box.maxY() + y, box.maxZ() + z);
     }
 
     public static void draw(GuiGraphicsExtractor graphics, LivingEntity entity, VisualEditorProjection.Frame preview,
@@ -45,7 +60,7 @@ public final class CanPreview {
         float scale = camera.scale();
         if (!(scale > 0.0F) || !Float.isFinite(scale)) return;
         float pitch = camera.pitch();
-        float renderYaw = 180.0F + camera.yaw();
+        float renderYaw = 180.0F;
         float bodyRot = entity.yBodyRot;
         float bodyRotO = entity.yBodyRotO;
         float yRot = entity.getYRot();
@@ -79,7 +94,7 @@ public final class CanPreview {
             Vector3f translation = new Vector3f(0.0F, bodyHeight / 2.0F, 0.0F);
             Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI);
             Quaternionf pitchRotation = new Quaternionf().rotateX((float) Math.toRadians(pitch));
-            rotation.mul(pitchRotation);
+            rotation.mul(pitchRotation).rotateY((float) Math.toRadians(camera.yaw()));
             int halfWidth = Math.max(1, preview.width() / 2);
             int halfHeight = Math.max(1, preview.height() / 2);
             int centerX = Math.round(camera.centerX());

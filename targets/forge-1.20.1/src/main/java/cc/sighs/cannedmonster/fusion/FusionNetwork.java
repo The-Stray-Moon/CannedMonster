@@ -54,6 +54,15 @@ public final class FusionNetwork {
         CHANNEL.registerMessage(6, EditorAck.class,
                 (packet, buffer) -> EditorAck.write(buffer, packet), EditorAck::read, FusionNetwork::editorAck,
                 Optional.of(NetworkDirection.PLAY_TO_SERVER));
+        CHANNEL.registerMessage(7, cc.sighs.cannedmonster.platform.SpaceRoomPayload.class,
+                (packet, buffer) -> cc.sighs.cannedmonster.platform.SpaceRoomPayload.write(buffer, packet),
+                cc.sighs.cannedmonster.platform.SpaceRoomPayload::read, FusionNetwork::spaceRoom,
+                Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+    }
+
+    private static void spaceRoom(cc.sighs.cannedmonster.platform.SpaceRoomPayload packet, Supplier<NetworkEvent.Context> context) {
+        context.get().enqueueWork(() -> cc.sighs.cannedmonster.space.SpaceClientView.receive(packet));
+        context.get().setPacketHandled(true);
     }
 
     private static void appearance(FusionAppearance packet, Supplier<NetworkEvent.Context> context) {

@@ -27,6 +27,7 @@ public final class FusionClientEvents {
     @SubscribeEvent
     public static void setup(FMLClientSetupEvent event) {
         NeoForge.EVENT_BUS.addListener(FusionClientEvents::leave);
+        NeoForge.EVENT_BUS.addListener(FusionClientEvents::logout);
         NeoForge.EVENT_BUS.addListener(FusionClientEvents::tick);
     }
 
@@ -34,7 +35,12 @@ public final class FusionClientEvents {
         ClientRiding.leave(event.getEntity());
     }
 
+    private static void logout(net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut event) {
+        cc.sighs.cannedmonster.space.SpaceClientView.reset();
+    }
+
     private static void tick(ClientTickEvent.Post event) {
+        cc.sighs.cannedmonster.space.SpaceClientView.tick();
         ClientAppearance.tick();
         ClientRiding.tick();
     }

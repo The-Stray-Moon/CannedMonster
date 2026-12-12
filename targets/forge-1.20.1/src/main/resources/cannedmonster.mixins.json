@@ -8,7 +8,8 @@
     "DamageIdentityMixin", "SpawnInheritanceMixin", "AppearanceDataAccess", "FoodOnAStickMixin",
     "LivingLootAccess", "FusionLootMixin", "MemberEventMixin", "DisplayMobMixin", "DisplayEntityMixin", "GuardianAttackClockMixin", "GuardianPresentationMixin", "MemberGoalResetMixin",
     "EntityTeleportMixin", "LivingEntityTeleportMixin", "ShulkerTeleportMixin",
-    "RidingPhysicsMixin", "RidingEntityMixin", "RidingNetworkMixin", "NavigationQueryMixin", "PursuitTravelMixin", "FusionPhysiologyMixin", "PlayerBodyGuardMixin", "PlayerMemberRotationMixin", "PlayerMemberLookMixin", "PlayerMemberMobMixin", "FusionAttributeWriteMixin", "PlayerMemberBrainMixin", "PlayerFusionLogoutMixin", "PlayerSelfInteractMixin"],
-  "client": ["AppearanceWalkMixin", "FusionRenderDispatcherMixin", "FusionEntityRendererMixin", "PlayerFlightMoveMixin", "ClientMemberEventMixin", "MemberSoundMixin", "GuardianEffectMixin", "MemberModelPassMixin"],
+    "RidingPhysicsMixin", "RidingEntityMixin", "RidingNetworkMixin", "NavigationQueryMixin", "PursuitTravelMixin", "FusionPhysiologyMixin", "PlayerBodyGuardMixin", "PlayerMemberRotationMixin", "PlayerMemberLookMixin", "PlayerMemberMobMixin", "FusionAttributeWriteMixin", "PlayerMemberBrainMixin", "PlayerFusionLogoutMixin", "PlayerSelfInteractMixin",
+    "TeleportPacketAccess", "SpaceWorldMixin", "SpaceServerLevelMixin", "SpaceTickMixin", "SpacePacketMixin", "SpaceSendMixin", "SpaceEntitySaveMixin", "SpaceEntityPositionMixin", "SpacePickupMixin", "SpaceBroadcastMixin", "SpaceParticleMixin"],
+  "client": ["AppearanceWalkMixin", "FusionRenderDispatcherMixin", "FusionEntityRendererMixin", "PlayerFlightMoveMixin", "ClientMemberEventMixin", "MemberSoundMixin", "GuardianEffectMixin", "MemberModelPassMixin", "ClientChunkCacheMixin", "SpaceClientPacketMixin", "SpaceClientDimensionMixin", "SpaceClientChunkDataMixin", "SpaceClientLightQueueMixin", "SpaceClientLightEngineMixin", "SpaceClientBiomeMixin", "SpaceClientLevelMixin"],
   "injectors": { "defaultRequire": 1 }
 }

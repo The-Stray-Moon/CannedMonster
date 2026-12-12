@@ -8,7 +8,8 @@
     "DamageIdentityMixin", "SpawnInheritanceMixin", "AppearanceDataAccess", "FoodOnAStickMixin",
     "LivingLootAccess", "FusionLootMixin", "FusionEquipmentLootMixin", "MemberEventMixin", "DisplayMobMixin", "DisplayEntityMixin", "GuardianAttackClockMixin", "GuardianPresentationMixin", "MemberGoalResetMixin",
     "EntityTeleportMixin", "LivingEntityTeleportMixin", "ShulkerTeleportMixin",
-    "RidingPhysicsMixin", "RidingEntityMixin", "RidingNetworkMixin", "NavigationQueryMixin", "PursuitTravelMixin", "FusionPhysiologyMixin", "PlayerBodyGuardMixin", "LivingInvulnerableMixin", "PlayerMemberRotationMixin", "PlayerMemberLookMixin", "PlayerMemberMobMixin", "PlayerMemberEquipmentMixin", "FusionAttributeWriteMixin", "PlayerMemberBrainMixin", "PlayerFusionLogoutMixin", "PlayerSelfInteractMixin"],
-  "client": ["AppearanceWalkMixin", "FusionRenderDispatcherMixin", "FusionEntityRendererMixin", "PlayerFlightMoveMixin", "ClientMemberEventMixin", "MemberSoundMixin", "SubmitNodeSliceMixin"],
+    "RidingPhysicsMixin", "RidingEntityMixin", "RidingNetworkMixin", "NavigationQueryMixin", "PursuitTravelMixin", "FusionPhysiologyMixin", "PlayerBodyGuardMixin", "LivingInvulnerableMixin", "PlayerMemberRotationMixin", "PlayerMemberLookMixin", "PlayerMemberMobMixin", "PlayerMemberEquipmentMixin", "FusionAttributeWriteMixin", "PlayerMemberBrainMixin", "PlayerFusionLogoutMixin", "PlayerSelfInteractMixin",
+    "SpaceWorldMixin", "SpaceServerLevelMixin", "SpaceTickMixin", "SpacePacketMixin", "SpaceSendMixin", "SpaceEntitySaveMixin", "SpaceEntityPositionMixin", "SpacePickupMixin", "SpaceBroadcastMixin", "SpaceParticleMixin"],
+  "client": ["AppearanceWalkMixin", "FusionRenderDispatcherMixin", "FusionEntityRendererMixin", "PlayerFlightMoveMixin", "ClientMemberEventMixin", "MemberSoundMixin", "SubmitNodeSliceMixin", "ClientChunkCacheMixin", "SpaceClientPacketMixin", "SpaceClientDimensionMixin", "SpaceClientChunkDataMixin", "SpaceClientLightQueueMixin", "SpaceClientLightEngineMixin", "SpaceClientBiomeMixin", "SpaceClientLevelMixin"],
   "injectors": { "defaultRequire": 1 }
 }

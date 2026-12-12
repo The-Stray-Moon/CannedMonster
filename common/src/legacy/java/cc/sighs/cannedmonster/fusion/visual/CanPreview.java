@@ -30,6 +30,8 @@ public final class CanPreview {
     private record Measured(VisualLayout layout, VisualEditorProjection.Box box) {}
 
     private static final Map<LivingEntity, Measured> MEASURED = new WeakHashMap<>();
+    private static final Map<LivingEntity, VisualEditorProjection.Box> EDITOR_FRAMES = new WeakHashMap<>();
+    private static final float EDITOR_FIT = 0.78F;
 
     private CanPreview() {}
 
@@ -46,11 +48,21 @@ public final class CanPreview {
                                                       VisualEditorProjection.Frame content, float yaw, float pitch,
                                                       float zoom, float margin) {
         if (entity == null || content == null) return null;
-        VisualEditorProjection.Camera camera = VisualEditorProjection.boxCamera(content,
-                bounds(entity, layout), entity.getBbWidth(), entity.getBbHeight(), yaw, pitch, zoom, margin);
+        VisualEditorProjection.Box box = EDITOR_FRAMES.computeIfAbsent(entity, ignored -> padded(
+                VisualGeometry.compositionBounds(entity, layout == null ? VisualViews.layout(entity) : layout)));
+        VisualEditorProjection.Camera camera = VisualEditorProjection.stableCamera(content, box,
+                entity.getBbWidth(), entity.getBbHeight(), yaw, pitch, zoom * EDITOR_FIT, margin);
         if (camera != null) return camera;
         return VisualEditorProjection.bodyCamera(content, entity.getBbWidth(), entity.getBbHeight(),
-                yaw, pitch, zoom, margin);
+                yaw, pitch, zoom * EDITOR_FIT, margin);
+    }
+
+    private static VisualEditorProjection.Box padded(VisualEditorProjection.Box box) {
+        float x = Math.max(0.05F, box.width() * 0.12F);
+        float y = Math.max(0.05F, box.height() * 0.12F);
+        float z = Math.max(0.05F, (box.maxZ() - box.minZ()) * 0.12F);
+        return VisualEditorProjection.Box.of(box.minX() - x, box.minY() - y, box.minZ() - z,
+                box.maxX() + x, box.maxY() + y, box.maxZ() + z);
     }
 
     /**
@@ -77,7 +89,7 @@ public final class CanPreview {
         float scale = camera.scale();
         if (!(scale > 0.0F) || !Float.isFinite(scale)) return;
         float pitch = camera.pitch();
-        float renderYaw = 180.0F + camera.yaw();
+        float renderYaw = 180.0F;
         float bodyRot = entity.yBodyRot;
         float bodyRotO = entity.yBodyRotO;
         float yRot = entity.getYRot();
@@ -99,7 +111,9 @@ public final class CanPreview {
         EntityRenderDispatcher dispatcher = minecraft.getEntityRenderDispatcher();
         Quaternionf rotation = new Quaternionf().rotateZ((float) Math.PI);
         Quaternionf pitchRotation = new Quaternionf().rotateX((float) Math.toRadians(pitch));
-        rotation.mul(pitchRotation);
+        rotation.mul(pitchRotation).rotateY((float) Math.toRadians(camera.yaw()));
+        // Vanilla batches tooltip text before its images. Submit it outside the model's scissor.
+        graphics.flush();
         graphics.enableScissor(preview.left(), preview.top(), preview.right(), preview.bottom());
         poses.pushPose();
         try {
